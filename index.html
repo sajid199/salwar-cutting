@@ -1,0 +1,980 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Salwar cutting planner</title>
+<meta name="claude:search" content="Interactive planner for cutting salwar bottoms. Choose plain, Patiala, churidar, dhoti, parallel or palazzo, enter body measurements and the cloth length you have, pick a lengthwise, two-fold or three-fold cloth fold, switch the kali on or off, and edit any cut size while the marking, cutting and opened pieces redraw live with dimensions. Similar to a tailor's cutting chart or sewing pattern calculator.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@500;700&display=swap">
+<style>
+/* Layout: a tailor's worktable. A yellow tape-measure rule runs along the top, then four numbered steps (type, measurements, cutting list, cloth simulation with live cut-size editing) stack down the page. */
+:root{
+  --bg:#EDF0F5; --surface:#FFFFFF; --surface2:#E3E9F2; --ink:#15202D; --muted:#55657A; --line:#C8D2DF;
+  --accent:#2C459F; --accent-ink:#FFFFFF; --tape:#F2B705; --warn:#A8400C; --ok:#17744A;
+  --cloth:#3A4D93; --cloth2:#4C63B0; --scrap:#28356A; --chalk:#FFF3B8; --cut:#FF8A75;
+  --font-d:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --font-b:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+  --font-h:'Noto Sans Devanagari','Nirmala UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E131B; --surface:#161D28; --surface2:#1E2735; --ink:#E7ECF3; --muted:#9BA9BC; --line:#2B3647;
+    --accent:#9DB0FF; --accent-ink:#0E131B; --warn:#FF9E70; --ok:#62D69E;
+    --cloth:#3E5298; --cloth2:#506AB8; --scrap:#222D5B; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E131B; --surface:#161D28; --surface2:#1E2735; --ink:#E7ECF3; --muted:#9BA9BC; --line:#2B3647;
+  --accent:#9DB0FF; --accent-ink:#0E131B; --warn:#FF9E70; --ok:#62D69E;
+  --cloth:#3E5298; --cloth2:#506AB8; --scrap:#222D5B; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--font-b)}
+button,input,select{font:inherit;color:inherit}
+.tape{height:30px;background-color:var(--tape);
+  background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.7) 0 1px,transparent 1px 12px),repeating-linear-gradient(90deg,rgba(0,0,0,.85) 0 2px,transparent 2px 60px);
+  background-size:100% 9px,100% 17px;background-repeat:repeat-x;background-position:0 100%,0 100%}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:26px 64px}
+.hi{font:700 15px var(--font-h);color:var(--accent);margin:0 0 4px}
+h1{font:700 clamp(30px,7vw,48px)/1.05 var(--font-d);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lede{color:var(--muted);max-width:60ch;margin:0}
+.step{margin-top:38px}
+.step>h2{display:flex;align-items:center;gap:10px;font:700 21px var(--font-d);letter-spacing:-.01em;margin:0 0 14px}
+.step>h2 .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:700 14px var(--font-b)}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.card[aria-checked="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--surface2)}
+.card svg{width:54px;height:66px;color:var(--accent);margin-bottom:6px}
+.card b{font:700 16px var(--font-d)}
+.card .h{font:500 13px var(--font-h);color:var(--accent)}
+.card small{color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:4px}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:8px 14px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.lab{font-size:13px;color:var(--muted)}
+.foldnote{margin:0 0 16px;max-width:72ch}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-weight:600;font-size:14px}
+.field .hint{font-size:12.5px;color:var(--muted);line-height:1.35}
+.field input,.field select{height:44px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);padding:0 12px;width:100%;font-variant-numeric:tabular-nums}
+.field input.edited{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--surface);border-radius:12px;padding:14px 16px;min-width:0}
+.tile .k{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.tile .v{font:700 26px/1.2 var(--font-d);font-variant-numeric:tabular-nums}
+.tile .s{font-size:13px;color:var(--muted)}
+.tile .s b{color:var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+td small{display:block;color:var(--muted);font-size:12.5px}
+.warns{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.warns li{background:var(--surface);padding:9px 14px;border-left:3px solid var(--warn);font-size:14px}
+.btn{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 16px;cursor:pointer;min-height:42px;font-weight:500}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.cutbox{background:var(--surface);border-radius:12px;padding:14px 16px 16px;margin-bottom:16px}
+.cutbox-h{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:12px}
+.cutbox-h b{font:700 16px var(--font-d)}
+.cutbox-h .lab{flex:1 1 220px}
+.stages{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.stages button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 15px;cursor:pointer;min-height:40px;display:flex;gap:7px;align-items:center}
+.stages button i{font:600 12px var(--font-b);font-style:normal;opacity:.7}
+.stages button[aria-current="step"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.canvas{background:var(--surface2);border-radius:12px;padding:10px;display:flex;justify-content:center}
+.canvas svg{width:100%;max-width:580px;height:auto;display:block}
+.cap{min-height:3.2em;margin:12px 0 0;max-width:66ch}
+.sim .cloth{fill:var(--cloth)} .sim .cloth2{fill:var(--cloth2)} .sim .scrap{fill:var(--scrap)}
+.sim .chalkp{fill:none;stroke:var(--chalk);stroke-width:.26;stroke-linecap:round;stroke-linejoin:round}
+.sim .cutp{fill:none;stroke:var(--cut);stroke-width:.34;stroke-linecap:round;stroke-linejoin:round}
+.sim .foldl{fill:none;stroke:var(--chalk);stroke-width:.22;stroke-dasharray:.9 .7;opacity:.8}
+.sim .stitch{fill:none;stroke:var(--cut);stroke-width:.2;stroke-dasharray:.7 .5}
+.sim .piece{fill:var(--cloth2);stroke:var(--chalk);stroke-width:.22;stroke-linejoin:round}
+.sim .spare{opacity:.5;stroke-dasharray:.6 .5}
+.sim .ticks{stroke:var(--chalk);opacity:.4;fill:none}
+.sim .t-in{fill:var(--chalk);font:600 1.55px var(--font-b)}
+.sim .t-out{fill:var(--ink);font:600 1.6px var(--font-b)}
+.sim .t-faint{fill:var(--chalk);font:500 1.25px var(--font-b);opacity:.8;letter-spacing:.08em}
+.sim .t-red{fill:var(--cut);font:700 1.4px var(--font-b);letter-spacing:.06em}
+.sim .dim-in{color:var(--chalk)} .sim .dim-out{color:var(--ink)}
+.sim .dim path{stroke:currentColor;stroke-width:.14;fill:none}
+.sim .dim text{fill:currentColor;font:600 1.5px var(--font-b);font-variant-numeric:tabular-nums}
+.sim .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw var(--t,1.5s) ease-out var(--d,0s) forwards}
+.sim .fadein{opacity:0;animation:fade .6s ease-out var(--d,0s) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+.sim.still .draw{animation:none;stroke-dashoffset:0}
+.sim.still .fadein{animation:none;opacity:1}
+@media (prefers-reduced-motion:reduce){.sim .draw{animation:none;stroke-dashoffset:0}.sim .fadein{animation:none;opacity:1}}
+.order{margin:20px 0 0;padding-left:22px;display:grid;gap:8px;max-width:72ch}
+.order li::marker{color:var(--accent);font-weight:700}
+.note{color:var(--muted);font-size:13px;margin-top:22px;max-width:70ch}
+textarea#copybox{width:100%;margin-top:10px;min-height:120px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);padding:10px;font:13px/1.5 var(--font-b)}
+.inrow{display:flex;gap:8px}
+.inrow input{flex:1 1 0;min-width:0}
+.inrow select{flex:0 0 auto;width:auto;height:44px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);padding:0 8px}
+.cloth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 24px}
+.chips{margin-top:6px}
+.chips button{padding:6px 11px;min-height:34px;font-size:13.5px}
+.prev{background:var(--surface2);border-radius:12px;padding:10px;margin-top:16px;display:flex;justify-content:center}
+.prev svg{width:100%;max-width:460px;height:auto;display:block}
+[hidden]{display:none!important}
+</style>
+
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <p class="hi" lang="hi">सलवार कटिंग प्लानर</p>
+    <h1>Salwar cutting planner</h1>
+    <p class="lede">Pick a style, enter your measurements and the cloth you have, choose how to fold it, and see how to mark and cut it. Every number you change redraws the cloth straight away.</p>
+  </header>
+
+  <section class="step" aria-labelledby="h0s">
+    <h2 id="h0s"><span class="n">1</span>Your cloth</h2>
+    <div class="cloth-grid">
+      <div class="field">
+        <label for="cw">Cloth width</label>
+        <div class="inrow"><input id="cw" type="number" inputmode="decimal" step="any" min="1"><select id="cwu" aria-label="Width unit"><option value="in">inches</option><option value="cm">cm</option></select></div>
+        <div class="seg chips" id="wChips" role="group" aria-label="Common widths"></div>
+        <span class="hint" id="cwHint"></span>
+      </div>
+      <div class="field">
+        <label for="cl">Cloth length</label>
+        <div class="inrow"><input id="cl" type="number" inputmode="decimal" step="any" min="0.1"><select id="clu" aria-label="Length unit"><option value="m">metres</option><option value="cm">cm</option><option value="in">inches</option></select></div>
+        <div class="seg chips" id="lChips" role="group" aria-label="Common lengths"></div>
+        <span class="hint" id="clHint"></span>
+      </div>
+    </div>
+    <div class="prev" id="clothPrev"></div>
+  </section>
+
+  <section class="step" aria-labelledby="h1s">
+    <h2 id="h1s"><span class="n">2</span>Choose the style</h2>
+    <div class="types" id="types" role="radiogroup" aria-label="Salwar style"></div>
+  </section>
+
+  <section class="step" aria-labelledby="h2s">
+    <h2 id="h2s"><span class="n">3</span>Measurements, fold and kali</h2>
+    <div class="bar">
+      <div class="seg" id="unitSeg" role="group" aria-label="Units">
+        <button type="button" data-u="in" aria-pressed="true">Inches</button>
+        <button type="button" data-u="cm" aria-pressed="false">cm</button>
+      </div>
+      <span class="lab">Sample sizes</span>
+      <div class="seg" id="sizeSeg" role="group" aria-label="Sample sizes"></div>
+    </div>
+    <div class="bar">
+      <span class="lab">Fold</span>
+      <div class="seg" id="foldSeg" role="group" aria-label="Fold method">
+        <button type="button" data-f="length" aria-pressed="true">Along length</button>
+        <button type="button" data-f="z2" aria-pressed="false">Across · 2 folds</button>
+        <button type="button" data-f="a3" aria-pressed="false">Across · 3 folds</button>
+      </div>
+      <span class="lab">Kali</span>
+      <div class="seg" id="kaliSeg" role="group" aria-label="Kali gusset">
+        <button type="button" data-k="on" aria-pressed="true">With kali</button>
+        <button type="button" data-k="off" aria-pressed="false">No kali</button>
+      </div>
+    </div>
+    <p class="lab foldnote" id="foldNote"></p>
+    <div class="fields" id="fields"></div>
+  </section>
+
+  <section class="step" aria-labelledby="h3s">
+    <h2 id="h3s"><span class="n">4</span>Cloth and cutting list</h2>
+    <div class="tiles" id="tiles"></div>
+    <div class="scroll"><table id="tbl"><thead><tr><th>Piece</th><th>Cut size</th><th>Qty</th></tr></thead><tbody></tbody></table></div>
+    <ul class="warns" id="warns"></ul>
+    <div class="row"><button type="button" class="btn" id="copyBtn">Copy cutting list</button><span class="lab" id="copyMsg" role="status"></span></div>
+    <textarea id="copybox" readonly hidden aria-label="Cutting list text"></textarea>
+  </section>
+
+  <section class="step" aria-labelledby="h4s">
+    <h2 id="h4s"><span class="n">5</span>Watch it on the cloth</h2>
+    <div class="cutbox">
+      <div class="cutbox-h"><b>Cut sizes</b><span class="lab">Type a new size or use the arrows. The drawing, cutting list and cloth needed change as you go. A blue box means you edited it.</span><button type="button" class="btn" id="resetCuts">Reset to auto</button></div>
+      <div class="fields" id="cutFields"></div>
+    </div>
+    <div class="stages" id="stages"></div>
+    <div class="canvas" id="canvas"></div>
+    <p class="cap" id="cap" aria-live="polite"></p>
+    <div class="row">
+      <button type="button" class="btn" id="prev">Back</button>
+      <button type="button" class="btn pri" id="next">Next step</button>
+      <button type="button" class="btn" id="play">Play all</button>
+      <button type="button" class="btn" id="replay">Replay</button>
+    </div>
+    <h3 style="font:700 17px var(--font-d);margin:26px 0 0">Marking order</h3>
+    <ol class="order" id="order"></ol>
+    <p class="note">These are standard tailoring proportions for a cloth cut on the fold, with ½″ seam allowance on each cut edge, 1″ at the waist and 2″ at the hem (1″ for churidar). Fit varies by fabric and taste, so cut a test piece from old cloth first.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+var TYPES={
+  plain:{name:'Plain salwar',hi:'सादी सलवार',note:'Straight and loose. The easiest one to start with.',sil:[24,17]},
+  patiala:{name:'Patiala',hi:'पटियाला',note:'Very wide, pleated at the waist, gathered at the ankle.',sil:[30,9]},
+  churidar:{name:'Churidar',hi:'चूड़ीदार',note:'Fitted leg with extra length that crinkles at the ankle.',sil:[22,6]},
+  dhoti:{name:'Dhoti salwar',hi:'धोती सलवार',note:'Front pleats, drapes in, narrow at the ankle.',sil:[28,11]},
+  parallel:{name:'Parallel',hi:'पैरेलल',note:'Straight wide legs, same width from hip to hem.',sil:[24,22]},
+  palazzo:{name:'Palazzo',hi:'पलाज़ो',note:'Flared. Wider at the hem than at the hip.',sil:[16,28]}
+};
+var MODES={length:'Along the length',z2:'Across, 2 folds',a3:'Across, 3 folds'};
+var SIZES={S:{L:37,H:36,W:28,A:9,R:8},M:{L:38,H:38,W:30,A:9.5,R:8.5},L:{L:39,H:40,W:32,A:10,R:9},XL:{L:40,H:42,W:34,A:10.5,R:9.5}};
+var FABRICS=[36,40,44,48,54];
+var FIELDS=[
+  {k:'L',label:'Length',hint:'Waist to ankle bone, standing',min:20,max:50},
+  {k:'H',label:'Hip round',hint:'Around the fullest part',min:26,max:60},
+  {k:'W',label:'Waist round',hint:'Around the natural waist',min:22,max:56},
+  {k:'A',label:'Ankle round',hint:'Around the ankle bone',min:6,max:16},
+  {k:'R',label:'Rise',hint:'Waist to seat, measured sitting',min:6,max:14}
+];
+var CUTDEF=[
+  {k:'L',label:'Leg length',get:function(g){return g.Lc}},
+  {k:'W',label:'Waist-end width',get:function(g){return g.top+1}},
+  {k:'H',label:'Hem-end width',get:function(g){return g.bot+1}},
+  {k:'B',label:'Belt length',get:function(g){return g.bl}},
+  {k:'K',label:'Kali size',get:function(g){return g.ks},kaliOnly:true}
+];
+var STAGES=['Spread','Fold','Mark','Cut','Open','Pieces'];
+var state={type:'plain',unit:'in',size:'M',fold:'length',kali:true,L:38,H:38,W:30,A:9.5,R:8.5,F:44,C:3.15,wu:'in',lu:'m',stage:2,ov:{}};
+try{
+  var saved=JSON.parse(localStorage.getItem('salwar-planner-v1')||'null');
+  if(saved&&typeof saved==='object'){
+    if(TYPES[saved.type])state.type=saved.type;
+    if(saved.unit==='in'||saved.unit==='cm')state.unit=saved.unit;
+    if(saved.fold==='across')saved.fold='a3';
+    if(MODES[saved.fold])state.fold=saved.fold;
+    if(typeof saved.kali==='boolean')state.kali=saved.kali;
+    ['L','H','W','A','R'].forEach(function(k){if(typeof saved[k]==='number'&&isFinite(saved[k])&&saved[k]>0)state[k]=saved[k]});
+    if(typeof saved.F==='number'&&saved.F>=20&&saved.F<=120)state.F=saved.F;
+    if(typeof saved.C==='number'&&saved.C>=.5&&saved.C<=20)state.C=saved.C;
+    if(saved.wu==='in'||saved.wu==='cm')state.wu=saved.wu;
+    if(saved.lu==='m'||saved.lu==='cm'||saved.lu==='in')state.lu=saved.lu;
+    state.size=saved.size||'';
+  }
+}catch(e){}
+function persist(){try{localStorage.setItem('salwar-planner-v1',JSON.stringify({type:state.type,unit:state.unit,size:state.size,fold:state.fold,kali:state.kali,L:state.L,H:state.H,W:state.W,A:state.A,R:state.R,F:state.F,C:state.C,wu:state.wu,lu:state.lu}))}catch(e){}}
+
+/* ---------- formatting ---------- */
+var FR=['','¼','½','¾'];
+function fIn(v){var q=Math.round(v*4),w=Math.floor(q/4),r=q%4;if(w===0&&r===0)return '0';if(w===0)return FR[r];return w+FR[r]}
+function fmt(v){return state.unit==='in'?fIn(v)+'″':(Math.round(v*2.54*2)/2).toString()+' cm'}
+function fmtN(v){return state.unit==='in'?fIn(v):(Math.round(v*2.54*2)/2).toString()}
+function meters(inches){return inches*0.0254}
+function f2(n){return +n.toFixed(2)}
+
+/* ---------- geometry ---------- */
+function baseSpec(s){
+  var F=s.F,Wf=F/2,seam=.5,topA=1,ov=s.ov||{};
+  var hem=s.type==='churidar'?1:2,extra=s.type==='churidar'?10:0;
+  var top,bot;
+  switch(s.type){
+    case 'plain':top=s.H/2+6;bot=s.A+5;break;
+    case 'patiala':top=F-1;bot=s.A+6;break;
+    case 'churidar':top=s.H/2+4;bot=s.A+1;break;
+    case 'dhoti':top=Math.min(F-1,s.H/2+18);bot=s.A+3;break;
+    case 'parallel':top=s.H/2+8;bot=top-3;break;
+    default:top=s.H/2+8;bot=top+12;
+  }
+  var Lc=s.L+extra+hem+topA,bl=s.W/2+2.5,ks=s.R+1,bw=5;
+  if(ov.W!=null)top=ov.W-1;
+  if(ov.H!=null)bot=ov.H-1;
+  if(ov.L!=null)Lc=ov.L;
+  if(ov.B!=null)bl=ov.B;
+  if(ov.K!=null)ks=ov.K;
+  top=Math.max(top,1);bot=Math.max(bot,1);Lc=Math.max(Lc,4);bl=Math.max(bl,3);ks=Math.max(ks,2);
+  var warns=[];
+  if(top>F-1){top=F-1;warns.push('This cloth is narrower than the leg width you asked for, so the waist end was narrowed to '+fmt(top+1)+'. Choose wider cloth for a fuller look.')}
+  if(bot>F-1)bot=F-1;
+  if(top<s.H/2+2)warns.push('The leg may be tight over your hips. Use wider cloth or a roomier style.');
+  FIELDS.forEach(function(fd){if(s[fd.k]<fd.min||s[fd.k]>fd.max)warns.push(fd.label+' of '+fmt(s[fd.k])+' looks unusual. Please measure again.')});
+  var halfTop=top/2+seam,halfBot=bot/2+seam;
+  var wideTop=halfTop>=halfBot;
+  return {s:s,F:F,Wf:Wf,top:top,bot:bot,hem:hem,extra:extra,topA:topA,halfTop:halfTop,halfBot:halfBot,wideTop:wideTop,useKali:!!s.kali,
+    w:Math.max(halfTop,halfBot),n:Math.min(halfTop,halfBot),Lc:Lc,ks:ks,bl:bl,bw:bw,warns:warns};
+}
+function overlap(placed,x1,y1,x2,y2,gap){
+  for(var b=0;b<placed.length;b++){var p=placed[b];
+    if(x1<p.x+p.w+gap&&x2>p.x-gap&&y1<p.y+p.h+gap&&y2>p.y-gap)return true}
+  return false;
+}
+function layoutLength(sp){
+  var Wf=sp.Wf,Lc=sp.Lc,w=sp.w,n=sp.n;
+  var xe1=function(y){return w+(n-w)*(y/Lc)};
+  var xe2=function(y){return n+(w-n)*((y-Lc)/Lc)};
+  var legs=[
+    {i:1,y0:0,y1:Lc,xe:xe1,waistAtTop:sp.wideTop},
+    {i:2,y0:Lc,y1:2*Lc,xe:xe2,waistAtTop:!sp.wideTop}
+  ];
+  var placed=[],gap=.5;
+  function blocked(x1,y1,x2,y2){
+    for(var a=0;a<legs.length;a++){
+      var lg=legs[a],ya=Math.max(y1-gap,lg.y0),yb=Math.min(y2+gap,lg.y1);
+      if(ya<yb){var xm=Math.max(lg.xe(ya),lg.xe(yb));if(x1-gap<xm)return true}
+    }
+    return overlap(placed,x1,y1,x2,y2,gap);
+  }
+  function place(pw,ph,id){
+    var maxY=2*Lc+ph+60;
+    for(var y=0;y<=maxY;y+=.5)for(var x=0;x<=Wf-pw+1e-6;x+=.5){
+      if(!blocked(x,y,x+pw,y+ph)){var r={x:x,y:y,w:pw,h:ph,id:id};placed.push(r);return r}
+    }
+    var r2={x:0,y:2*Lc+1,w:pw,h:ph,id:id};placed.push(r2);return r2;
+  }
+  var kali=sp.useKali?place(sp.ks,sp.ks,'kali'):null,belt=place(sp.bw,sp.bl,'belt');
+  var bottom=2*Lc;placed.forEach(function(p){bottom=Math.max(bottom,p.y+p.h)});
+  var T=Math.ceil((bottom+1)*2)/2;
+  return {mode:'length',T:T,legs:legs,kali:kali,belt:belt,below:bottom>2*Lc+.01};
+}
+function layoutA3(sp){
+  if(sp.Lc>sp.F+1e-6)return null;
+  var Lc=sp.Lc,w=sp.w,n=sp.n,F=sp.F,gap=.5;
+  var h=function(x){return w+(n-w)*(x/Lc)};
+  var placed=[];
+  function blocked(x1,v1,x2,v2){
+    var xa=Math.max(x1-gap,0),xb=Math.min(x2+gap,Lc);
+    if(xa<xb){var hm=Math.max(h(xa),h(xb));if(v1-gap<hm)return true}
+    return overlap(placed,x1,v1,x2,v2,gap);
+  }
+  function place(pw,ph,id){
+    for(var v=0;v<=w+ph+60;v+=.5)for(var x=0;x<=F-pw+1e-6;x+=.5){
+      if(!blocked(x,v,x+pw,v+ph)){var r={x:x,y:v,w:pw,h:ph,id:id};placed.push(r);return r}
+    }
+    return null;
+  }
+  var kali=sp.useKali?place(sp.ks,sp.ks,'kali'):null,belt=place(sp.bl,sp.bw,'belt');
+  var maxV=w;placed.forEach(function(p){maxV=Math.max(maxV,p.y+p.h)});
+  var D=Math.ceil((maxV+.5)*2)/2;
+  return {mode:'a3',D:D,T:4*D,h:h,kali:kali,belt:belt};
+}
+function layoutZ(sp){
+  if(sp.Lc>sp.F+1e-6)return null;
+  var Lc=sp.Lc,w=sp.w,n=sp.n,F=sp.F,gap=.5;
+  var h1=function(x){return w+(n-w)*(x/Lc)},h2=function(x){return w+n-h1(x)};
+  for(var D=Math.ceil((w+n+gap)*2)/2;D<w+n+120;D+=.5){
+    var placed=[];
+    var blocked=function(x1,u1,x2,u2){
+      if(u2>D+1e-6)return true;
+      var xa=Math.max(x1-gap,0),xb=Math.min(x2+gap,Lc);
+      if(xa<xb){if(u1-gap<h1(xa))return true;if(u2+gap>D-h2(xb))return true}
+      return overlap(placed,x1,u1,x2,u2,gap);
+    };
+    var place=function(pw,ph,id){
+      for(var u=0;u+ph<=D+1e-6;u+=.5)for(var x=0;x<=F-pw+1e-6;x+=.5){
+        if(!blocked(x,u,x+pw,u+ph)){var r={x:x,y:u,w:pw,h:ph,id:id};placed.push(r);return r}
+      }
+      return null;
+    };
+    var kali=sp.useKali?place(sp.ks,sp.ks,'kali'):null;
+    if(sp.useKali&&!kali)continue;
+    var belt=place(sp.bl,sp.bw,'belt');
+    if(!belt)continue;
+    return {mode:'z2',D:D,T:3*D,kali:kali,belt:belt};
+  }
+  return null;
+}
+function geometry(s){
+  var sp=baseSpec(s),Ls={length:layoutLength(sp),z2:layoutZ(sp),a3:layoutA3(sp)};
+  var want=s.fold,warns=sp.warns.slice();
+  if(want!=='length'&&!Ls[want]){
+    warns.push(MODES[want]+' needs the leg length ('+fmt(sp.Lc)+') to fit inside the cloth width ('+fmt(sp.F)+'). Showing the lengthwise fold instead. Try wider cloth or a shorter leg.');
+    want='length';
+  }
+  var G=Object.assign({},sp,Ls[want]);
+  G.alts={};Object.keys(MODES).forEach(function(m){G.alts[m]=Ls[m]?Ls[m].T:null});
+  G.want=want;
+  if(want==='length'&&Ls.length.below)warns.push((sp.useKali?'The kali and belt do':'The belt does')+' not fit beside the legs, so '+(sp.useKali?'they sit':'it sits')+' below them. This adds '+fmt(Ls.length.T-2*sp.Lc-1)+' of cloth.');
+  G.Ca=s.C/0.0254;
+  G.H=Math.max(G.T,G.Ca);
+  if(G.Ca+.01<G.T)warns.push('You have '+s.C.toFixed(2)+' m of cloth but this layout needs '+meters(G.T).toFixed(2)+' m. Try another fold, a smaller size or more cloth.');
+  G.warns=warns;
+  return G;
+}
+
+/* ---------- svg helpers ---------- */
+function dimH(x1,x2,y,label,cls){return '<g class="dim '+cls+'"><path d="M'+f2(x1)+' '+f2(y)+'H'+f2(x2)+'M'+f2(x1)+' '+f2(y-.6)+'V'+f2(y+.6)+'M'+f2(x2)+' '+f2(y-.6)+'V'+f2(y+.6)+'"/><text x="'+f2((x1+x2)/2)+'" y="'+f2(y-.8)+'" text-anchor="middle">'+label+'</text></g>'}
+function dimV(x,y1,y2,label,cls){return '<g class="dim '+cls+'"><path d="M'+f2(x)+' '+f2(y1)+'V'+f2(y2)+'M'+f2(x-.6)+' '+f2(y1)+'H'+f2(x+.6)+'M'+f2(x-.6)+' '+f2(y2)+'H'+f2(x+.6)+'"/><text transform="translate('+f2(x-.9)+','+f2((y1+y2)/2)+') rotate(-90)" text-anchor="middle">'+label+'</text></g>'}
+function legClosed(lg){return 'M0 '+f2(lg.y0)+'H'+f2(lg.xe(lg.y0))+'L'+f2(lg.xe(lg.y1))+' '+f2(lg.y1)+'H0Z'}
+function legCut(lg){return 'M0 '+f2(lg.y0)+'H'+f2(lg.xe(lg.y0))+'L'+f2(lg.xe(lg.y1))+' '+f2(lg.y1)+'H0'}
+function legOpen(lg){var a=lg.xe(lg.y0),b=lg.xe(lg.y1);return 'M'+f2(-a)+' '+f2(lg.y0)+'H'+f2(a)+'L'+f2(b)+' '+f2(lg.y1)+'H'+f2(-b)+'Z'}
+function rectP(r,dx,dy){var x=(dx!==undefined&&dx!==null?dx:r.x),y=(dy!==undefined&&dy!==null?dy:r.y);return 'M'+f2(x)+' '+f2(y)+'h'+f2(r.w)+'v'+f2(r.h)+'h'+f2(-r.w)+'Z'}
+function perim(r){return 2*(r.w+r.h)}
+function items(G){return [G.kali,G.belt].filter(Boolean)}
+function scissors(path,d,t){
+  return '<g opacity="0"><set attributeName="opacity" to="1" begin="'+f2(d)+'s" fill="freeze"/><set attributeName="opacity" to="0" begin="'+f2(d+t)+'s" fill="freeze"/>'+
+  '<animateMotion dur="'+f2(t)+'s" begin="'+f2(d)+'s" fill="freeze" rotate="auto" path="'+path+'"/>'+
+  '<path d="M-1 -.9L2.4 .45M-1 .9L2.4 -.45" stroke="var(--cut)" stroke-width=".35" stroke-linecap="round" fill="none"/><circle cx="-1.5" cy="-1" r=".55" fill="none" stroke="var(--cut)" stroke-width=".25"/><circle cx="-1.5" cy="1" r=".55" fill="none" stroke="var(--cut)" stroke-width=".25"/></g>';
+}
+var WEAVE='<defs><pattern id="weave" width=".5" height=".5" patternUnits="userSpaceOnUse"><path d="M0 0H.5M0 0V.5" stroke="rgba(255,255,255,.1)" stroke-width=".06" fill="none"/></pattern></defs>';
+function svgOpen(vb,animate,label){return '<svg class="sim'+(animate?'':' still')+'" viewBox="'+vb+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+label+'">'+WEAVE}
+function clothRect(x,y,w,h,cls){return '<rect class="'+cls+'" x="'+f2(x)+'" y="'+f2(y)+'" width="'+f2(w)+'" height="'+f2(h)+'"/><rect fill="url(#weave)" x="'+f2(x)+'" y="'+f2(y)+'" width="'+f2(w)+'" height="'+f2(h)+'"/>'}
+function legTitle(lg){return 'LEG '+lg.i}
+function sheetBits(G){
+  var F=G.F,H=G.H,lab=G.Ca>=G.T?'Cloth '+meters(G.Ca).toFixed(2)+' m':'Needs '+meters(G.T).toFixed(2)+' m';
+  return '<line class="ticks" x1=".5" y1="0" x2=".5" y2="'+f2(H)+'" stroke-width="1" stroke-dasharray=".08 .92"/><line class="ticks" x1="1" y1="0" x2="1" y2="'+f2(H)+'" stroke-width="2" stroke-dasharray=".12 11.88"/>'+
+    '<line class="ticks" x1="'+(F-.5)+'" y1="0" x2="'+(F-.5)+'" y2="'+f2(H)+'" stroke-width="1" stroke-dasharray=".08 .92"/>'+
+    '<text class="t-faint" transform="translate(3.2,'+f2(H/2)+') rotate(-90)" text-anchor="middle">SELVEDGE</text><text class="t-faint" transform="translate('+f2(F-2.6)+','+f2(H/2)+') rotate(90)" text-anchor="middle">SELVEDGE</text>'+
+    dimH(0,F,-3.2,'Width '+fmt(F),'dim-out')+dimV(-3.4,0,H,lab,'dim-out');
+}
+function leftoverBits(G,x0,x1,fill){
+  var ex=G.H-G.T;if(ex<.4)return '';
+  return (fill?clothRect(x0,G.T,x1-x0,ex,'scrap'):'')+'<path class="foldl" d="M'+f2(x0)+' '+f2(G.T)+'H'+f2(x1)+'"/><text class="t-faint" x="'+f2((x0+x1)/2)+'" y="'+f2(G.T+2.2)+'" text-anchor="middle">LEFTOVER '+meters(ex).toFixed(2)+' m</text>';
+}
+function shortBits(G,x0,x1){
+  if(G.Ca+.01>=G.T)return '';
+  return '<path class="cutp" stroke-dasharray=".7 .6" d="M'+f2(x0)+' '+f2(G.Ca)+'H'+f2(x1)+'"/><text class="t-red" x="'+f2((x0+x1)/2)+'" y="'+f2(G.Ca-.8)+'" text-anchor="middle">YOUR CLOTH ENDS HERE</text>';
+}
+function pieceTagsFolded(G){
+  var k=G.kali,b=G.belt,o='';
+  if(k)o+='<text class="t-in" x="'+f2(k.x+k.w/2)+'" y="'+f2(k.y+k.h/2-.2)+'" text-anchor="middle">KALI</text><text class="t-faint" x="'+f2(k.x+k.w/2)+'" y="'+f2(k.y+k.h/2+1.7)+'" text-anchor="middle">'+fmtN(G.ks)+' SQ</text>';
+  if(G.mode==='length')o+='<text class="t-in" transform="translate('+f2(b.x+b.w/2+.5)+','+f2(b.y+b.h/2)+') rotate(-90)" text-anchor="middle">BELT '+fmtN(G.bl)+' × '+fmtN(G.bw)+'</text>';
+  else o+='<text class="t-in" x="'+f2(b.x+b.w/2)+'" y="'+f2(b.y+b.h/2+.5)+'" text-anchor="middle">BELT '+fmtN(G.bl)+' × '+fmtN(G.bw)+'</text>';
+  return o;
+}
+function chalkAndCut(stage,paths,animate,K){
+  var o='',d=0,sc='',fills='';
+  if(stage===2){
+    paths.forEach(function(pp){var t=pp.len/26;o+='<path class="chalkp draw" pathLength="1" style="--d:'+f2(d)+'s;--t:'+f2(t)+'s" d="'+pp.poly+'"/>';d+=t});
+    return {svg:o,end:d};
+  }
+  paths.forEach(function(pp){var t=pp.len/40;
+    o+='<path class="cutp draw" pathLength="1" style="--d:'+f2(d)+'s;--t:'+f2(t)+'s" d="'+pp.p+'"/>';
+    if(animate)sc+=scissors(pp.p,d,t);d+=t});
+  paths.forEach(function(pp){fills+='<path class="piece fadein" style="--d:'+f2(animate?d:0)+'s" d="'+pp.poly+'"/>'});
+  return {svg:fills+o+sc,end:d};
+}
+
+/* ---------- lengthwise fold ---------- */
+function simLength(G,stage,animate){
+  var F=G.F,Wf=G.Wf,T=G.T,H=G.H,legs=G.legs,kali=G.kali,belt=G.belt;
+  var crop=(stage===2||stage===3);
+  var vb=(crop?(Wf-9):-9)+' -7 '+(crop?(Wf+18):(F+18))+' '+f2(H+14);
+  var o=svgOpen(vb,animate,'Cloth folded along its length, step '+(stage+1)+' of 6');
+  var edgeLabels='<text class="t-out" transform="translate('+f2(Wf-1.2)+','+f2(H/2)+') rotate(-90)" text-anchor="middle">FOLD</text>'+
+    '<text class="t-out" transform="translate('+f2(F+2.2)+','+f2(H/2)+') rotate(90)" text-anchor="middle">OPEN EDGES (SELVEDGES)</text>';
+  if(stage===0){
+    o+=clothRect(0,0,F,H,'cloth')+sheetBits(G)+'<path class="foldl" d="M'+Wf+' 0V'+f2(H)+'"/><text class="t-faint" x="'+f2(Wf+1.2)+'" y="'+f2(H/2)+'">FOLD LINE</text>'+leftoverBits(G,0,F,false)+shortBits(G,0,F);
+  }else if(stage===1){
+    var tf=animate?'':' transform="translate('+F+' 0) scale(-1 1)"';
+    o+=clothRect(Wf,0,Wf,H,'cloth')+'<g id="foldhalf"'+tf+'>'+clothRect(0,0,Wf,H,'cloth2')+'</g>';
+    o+='<path class="foldl" d="M'+Wf+' 0V'+f2(H)+'"/>'+edgeLabels+leftoverBits(G,Wf,F,false)+shortBits(G,Wf,F);
+  }else if(stage===2||stage===3){
+    o+=clothRect(Wf,0,Wf,H,stage===2?'cloth2':'scrap');
+    o+='<path d="M'+f2(F-.4)+' 0V'+f2(H)+'" stroke="var(--chalk)" stroke-opacity=".35" stroke-width=".18" fill="none"/>';
+    o+='<path class="foldl" d="M'+Wf+' 0V'+f2(H)+'"/>'+edgeLabels+leftoverBits(G,Wf,F,false);
+    o+='<g transform="translate('+Wf+' 0)">';
+    var paths=[];
+    legs.forEach(function(lg){paths.push({p:legCut(lg),poly:legClosed(lg),len:lg.xe(lg.y0)+Math.hypot(lg.xe(lg.y0)-lg.xe(lg.y1),G.Lc)+lg.xe(lg.y1)})});
+    items(G).forEach(function(r){paths.push({p:rectP(r),poly:rectP(r),len:perim(r)})});
+    var cc=chalkAndCut(stage,paths,animate);
+    o+=cc.svg;
+    if(stage===2)o+='<g class="fadein" style="--d:'+f2(animate?cc.end+.1:0)+'s">'+foldedLabelsLength(G)+'</g>';
+    else o+='<text class="t-faint fadein" style="--d:'+f2(animate?cc.end:0)+'s" transform="translate(1.6,'+f2(T-1.2)+')">SCRAP</text>';
+    o+='</g>';
+  }else{
+    o+=clothRect(0,0,F,H,'scrap')+'<path class="foldl" d="M'+Wf+' 0V'+f2(H)+'"/>'+leftoverBits(G,0,F,false);
+    o+='<g transform="translate('+Wf+' 0)">';
+    legs.forEach(function(lg){o+='<path class="piece" d="'+legOpen(lg)+'"/>'});
+    items(G).forEach(function(r){o+='<path class="piece" d="'+rectP(r)+'"/><path class="piece" d="'+rectP(r,-r.x-r.w)+'"/>'});
+    o+=openLabelsLength(G)+'</g>';
+  }
+  return o+'</svg>';
+}
+function foldedLabelsLength(G){
+  var o='';
+  G.legs.forEach(function(lg){
+    o+=dimV(-2.4,lg.y0,lg.y1,fmt(G.Lc),'dim-out');
+    var a=lg.xe(lg.y0),b=lg.xe(lg.y1);
+    o+=dimH(0,a,lg.y0+2.8,fmt(a),'dim-in')+dimH(0,b,lg.y1-1.6,fmt(b),'dim-in');
+    var ym=(lg.y0+lg.y1)/2,xm=lg.xe(ym)/2;
+    o+='<text class="t-in" x="'+f2(xm)+'" y="'+f2(ym)+'" text-anchor="middle">'+legTitle(lg)+'</text><text class="t-faint" x="'+f2(xm)+'" y="'+f2(ym+2)+'" text-anchor="middle">CUT ON FOLD</text>';
+  });
+  return o+pieceTagsFolded(G);
+}
+function openLabelsLength(G){
+  var o='';
+  G.legs.forEach(function(lg){
+    var a=lg.xe(lg.y0),b=lg.xe(lg.y1),w0=lg.waistAtTop?'waist':'hem',w1=lg.waistAtTop?'hem':'waist';
+    o+=dimH(-a,a,lg.y0+2.8,w0+' '+fmtN(2*a),'dim-in')+dimH(-b,b,lg.y1-1.6,w1+' '+fmtN(2*b),'dim-in');
+    o+='<text class="t-in" x="0" y="'+f2((lg.y0+lg.y1)/2)+'" text-anchor="middle">'+legTitle(lg)+'</text>';
+    o+=dimV(-G.Wf-3,lg.y0,lg.y1,fmt(G.Lc),'dim-out');
+  });
+  var k=G.kali,b=G.belt;
+  if(k)[k.x+k.w/2,-(k.x+k.w/2)].forEach(function(cx){o+='<text class="t-in" x="'+f2(cx)+'" y="'+f2(k.y+k.h/2+.5)+'" text-anchor="middle">KALI</text>'});
+  [b.x+b.w/2,-(b.x+b.w/2)].forEach(function(cx){o+='<text class="t-in" transform="translate('+f2(cx+.5)+','+f2(b.y+b.h/2)+') rotate(-90)" text-anchor="middle">BELT</text>'});
+  return o;
+}
+
+/* ---------- across, 3 folds (4 layers) ---------- */
+function a3LegClosed(G){return 'M0 0H'+f2(G.Lc)+'V'+f2(G.n)+'L0 '+f2(G.w)+'Z'}
+function a3LegCut(G){return 'M0 0V'+f2(G.w)+'L'+f2(G.Lc)+' '+f2(G.n)+'V0'}
+function simA3(G,stage,animate){
+  var F=G.F,D=G.D,T=G.T,H=G.H,Lc=G.Lc,w=G.w,n=G.n,k=G.kali,b=G.belt;
+  var crop=(stage===2||stage===3);
+  var vb='-9 '+(crop?(3*D-8):-7)+' '+(F+18)+' '+f2(crop?(D+16):(H+14));
+  var o=svgOpen(vb,animate,'Cloth folded across its width in four layers, step '+(stage+1)+' of 6');
+  var edgeBits='<text class="t-out" x="'+F+'" y="'+f2(3*D-1)+'" text-anchor="end">FOLD EDGE</text><text class="t-out" x="'+f2(F/2)+'" y="'+f2(4*D+2.4)+'" text-anchor="middle">OPEN EDGES (4 LAYERS)</text>';
+  if(stage===0){
+    o+=clothRect(0,0,F,H,'cloth')+sheetBits(G);
+    [[D,'FOLD 2'],[2*D,'FOLD 1'],[3*D,'FOLD 2']].forEach(function(f){o+='<path class="foldl" d="M0 '+f2(f[0])+'H'+F+'"/><text class="t-faint" x="'+f2(F/2)+'" y="'+f2(f[0]-.8)+'" text-anchor="middle">'+f[1]+'</text>'});
+    o+=leftoverBits(G,0,F,false)+shortBits(G,0,F);
+  }else if(stage===1){
+    var tA=animate?'':' transform="translate(0 '+f2(4*D)+') scale(1 -1)"',tB=animate?'':' transform="translate(0 '+f2(6*D)+') scale(1 -1)"';
+    o+=clothRect(0,3*D,F,D,'cloth2');
+    o+='<g id="gB"'+tB+'><g id="gAb"'+tA+'>'+clothRect(0,D,F,D,'cloth2')+'</g>'+clothRect(0,2*D,F,D,'cloth')+'</g>';
+    o+='<g id="gAa"'+tA+'>'+clothRect(0,0,F,D,'cloth')+'</g>';
+    o+='<path class="foldl" d="M0 '+f2(2*D)+'H'+F+'"/><path class="foldl" d="M0 '+f2(3*D)+'H'+F+'"/>'+leftoverBits(G,0,F,true);
+  }else if(stage===2||stage===3){
+    o+=clothRect(0,3*D,F,D,stage===2?'cloth2':'scrap');
+    o+='<path d="M0 '+f2(4*D-.35)+'H'+F+'M0 '+f2(4*D-.7)+'H'+F+'" stroke="var(--chalk)" stroke-opacity=".3" stroke-width=".16" fill="none"/>';
+    o+='<path class="foldl" d="M0 '+f2(3*D)+'H'+F+'"/>'+edgeBits;
+    o+='<g transform="translate(0 '+f2(3*D)+')">';
+    var paths=[{p:a3LegCut(G),poly:a3LegClosed(G),len:w+Math.hypot(Lc,w-n)+n}];
+    items(G).forEach(function(r){paths.push({p:rectP(r),poly:rectP(r),len:perim(r)})});
+    var cc=chalkAndCut(stage,paths,animate);
+    o+=cc.svg;
+    if(stage===2)o+='<g class="fadein" style="--d:'+f2(animate?cc.end+.1:0)+'s">'+foldedLabelsA3(G)+'</g>';
+    o+='</g>';
+  }else{
+    o+=clothRect(0,0,F,H,'scrap');
+    [D,2*D,3*D].forEach(function(y){o+='<path class="foldl" d="M0 '+f2(y)+'H'+F+'"/>'});
+    o+=leftoverBits(G,0,F,false);
+    [D,3*D].forEach(function(c,i){
+      o+='<path class="piece" d="M0 '+f2(c-w)+'L'+f2(Lc)+' '+f2(c-n)+'V'+f2(c+n)+'L0 '+f2(c+w)+'Z"/>';
+      o+='<text class="t-in" x="'+f2(Lc/2)+'" y="'+f2(c)+'" text-anchor="middle">LEG '+(i+1)+'</text>';
+      o+=dimV(-3,c-w,c+w,fmt(2*w),'dim-out')+dimV(Math.min(Lc+2.4,F-1.2),c-n,c+n,fmt(2*n),'dim-in');
+    });
+    o+=dimH(0,Lc,-3.2,'Length '+fmt(Lc),'dim-out');
+    items(G).forEach(function(r){
+      var isK=r===k,name=isK?'KALI':'BELT';
+      [{y:D-r.y-r.h,s:false},{y:D+r.y,s:false},{y:3*D-r.y-r.h,s:true},{y:3*D+r.y,s:true}].forEach(function(c){
+        o+='<path class="piece'+(c.s?' spare':'')+'" d="'+rectP(r,r.x,c.y)+'"/><text class="t-in" x="'+f2(r.x+r.w/2)+'" y="'+f2(c.y+r.h/2+.5)+'" text-anchor="middle">'+(c.s?'SPARE':name)+'</text>';
+      });
+    });
+  }
+  return o+'</svg>';
+}
+function foldedLabelsA3(G){
+  var Lc=G.Lc,w=G.w,n=G.n;
+  var o=dimH(0,Lc,-3.2,'Length '+fmt(Lc),'dim-out');
+  o+=dimV(-2.4,0,w,fmt(w),'dim-out')+dimV(Math.min(Lc+2.4,G.F-1.2),0,n,fmt(n),'dim-in');
+  o+='<text class="t-in" x="'+f2(Lc/2)+'" y="'+f2(Math.max(n,3)*.55+.6)+'" text-anchor="middle">LEGS 1 + 2</text><text class="t-faint" x="'+f2(Lc/2)+'" y="'+f2(Math.max(n,3)*.55+2.6)+'" text-anchor="middle">CUT ON FOLD</text>';
+  return o+pieceTagsFolded(G);
+}
+
+/* ---------- across, 2 folds (Z fold, 3 layers) ---------- */
+function z1Closed(G){return 'M0 0H'+f2(G.Lc)+'V'+f2(G.n)+'L0 '+f2(G.w)+'Z'}
+function z1Cut(G){return 'M0 0V'+f2(G.w)+'L'+f2(G.Lc)+' '+f2(G.n)+'V0'}
+function z2Closed(G){return 'M0 '+f2(G.D)+'H'+f2(G.Lc)+'V'+f2(G.D-G.w)+'L0 '+f2(G.D-G.n)+'Z'}
+function z2Cut(G){return 'M0 '+f2(G.D)+'V'+f2(G.D-G.n)+'L'+f2(G.Lc)+' '+f2(G.D-G.w)+'V'+f2(G.D)}
+function simZ(G,stage,animate){
+  var F=G.F,D=G.D,H=G.H,Lc=G.Lc,w=G.w,n=G.n,xr=Math.min(Lc+2.4,F-1.2);
+  var crop=(stage===2||stage===3);
+  var vb='-9 '+(crop?(D-8):-7)+' '+(F+18)+' '+f2(crop?(D+16):(H+14));
+  var o=svgOpen(vb,animate,'Cloth folded in a Z across its width, step '+(stage+1)+' of 6');
+  var foldLines='<path class="foldl" d="M0 '+f2(D)+'H'+F+'"/><path class="foldl" d="M0 '+f2(2*D)+'H'+F+'"/>';
+  if(stage===0){
+    o+=clothRect(0,0,F,H,'cloth')+sheetBits(G)+foldLines;
+    [[D,'FOLD 1'],[2*D,'FOLD 2']].forEach(function(f){o+='<text class="t-faint" x="'+f2(F/2)+'" y="'+f2(f[0]-.8)+'" text-anchor="middle">'+f[1]+'</text>'});
+    o+=leftoverBits(G,0,F,false)+shortBits(G,0,F);
+  }else if(stage===1){
+    var t0=animate?'':' transform="translate(0 '+f2(2*D)+') scale(1 -1)"',t2=animate?'':' transform="translate(0 '+f2(4*D)+') scale(1 -1)"';
+    o+=clothRect(0,D,F,D,'cloth');
+    o+='<g id="gZ0"'+t0+'>'+clothRect(0,0,F,D,'cloth2')+'</g><g id="gZ2"'+t2+'>'+clothRect(0,2*D,F,D,'cloth2')+'</g>';
+    o+=foldLines+leftoverBits(G,0,F,true);
+  }else if(stage===2||stage===3){
+    o+=clothRect(0,D,F,D,stage===2?'cloth2':'scrap')+foldLines;
+    o+='<text class="t-out" x="'+F+'" y="'+f2(D-1)+'" text-anchor="end">FOLD 1 (LAYERS 1+2)</text><text class="t-out" x="'+F+'" y="'+f2(2*D+2.8)+'" text-anchor="end">FOLD 2 (LAYERS 2+3)</text>';
+    o+='<g transform="translate(0 '+f2(D)+')">';
+    var paths=[
+      {p:z1Cut(G),poly:z1Closed(G),len:w+Math.hypot(Lc,w-n)+n},
+      {p:z2Cut(G),poly:z2Closed(G),len:w+Math.hypot(Lc,w-n)+n}];
+    items(G).forEach(function(r){paths.push({p:rectP(r),poly:rectP(r),len:perim(r)})});
+    var cc=chalkAndCut(stage,paths,animate);
+    o+=cc.svg;
+    if(stage===2){
+      var l='';
+      l+=dimH(0,Lc,-3.2,'Length '+fmt(Lc),'dim-out');
+      l+=dimV(-2.4,0,w,fmt(w),'dim-out')+dimV(xr,0,n,fmt(n),'dim-in');
+      l+=dimV(-2.4,D-n,D,fmt(n),'dim-out')+dimV(xr,D-w,D,fmt(w),'dim-in');
+      l+='<text class="t-in" x="'+f2(Lc/2)+'" y="'+f2((w+n)/4+.6)+'" text-anchor="middle">LEG 1</text><text class="t-faint" x="'+f2(Lc/2)+'" y="'+f2((w+n)/4+2.6)+'" text-anchor="middle">CUT ON FOLD 1</text>';
+      l+='<text class="t-in" x="'+f2(Lc/2)+'" y="'+f2(D-(w+n)/4-1)+'" text-anchor="middle">LEG 2</text><text class="t-faint" x="'+f2(Lc/2)+'" y="'+f2(D-(w+n)/4+1)+'" text-anchor="middle">CUT ON FOLD 2</text>';
+      o+='<g class="fadein" style="--d:'+f2(animate?cc.end+.1:0)+'s">'+l+pieceTagsFolded(G)+'</g>';
+    }
+    o+='</g>';
+  }else{
+    o+=clothRect(0,0,F,H,'scrap')+foldLines+leftoverBits(G,0,F,false);
+    o+='<path class="piece" d="M0 '+f2(D-w)+'L'+f2(Lc)+' '+f2(D-n)+'V'+f2(D+n)+'L0 '+f2(D+w)+'Z"/>';
+    o+='<path class="piece" d="M0 '+f2(2*D-n)+'L'+f2(Lc)+' '+f2(2*D-w)+'V'+f2(2*D+w)+'L0 '+f2(2*D+n)+'Z"/>';
+    o+='<text class="t-in" x="'+f2(Lc/2)+'" y="'+f2(D)+'" text-anchor="middle">LEG 1</text><text class="t-in" x="'+f2(Lc/2)+'" y="'+f2(2*D)+'" text-anchor="middle">LEG 2</text>';
+    o+=dimV(-3,D-w,D+w,fmt(2*w),'dim-out')+dimV(xr,D-n,D+n,fmt(2*n),'dim-in');
+    o+=dimV(-3,2*D-n,2*D+n,fmt(2*n),'dim-out')+dimV(xr,2*D-w,2*D+w,fmt(2*w),'dim-in');
+    items(G).forEach(function(r){
+      var name=r===G.kali?'KALI':'BELT';
+      [{y:D+r.y,s:false},{y:D-r.y-r.h,s:false},{y:3*D-r.y-r.h,s:true}].forEach(function(c){
+        o+='<path class="piece'+(c.s?' spare':'')+'" d="'+rectP(r,r.x,c.y)+'"/><text class="t-in" x="'+f2(r.x+r.w/2)+'" y="'+f2(c.y+r.h/2+.5)+'" text-anchor="middle">'+(c.s?'SPARE':name)+'</text>';
+      });
+    });
+  }
+  return o+'</svg>';
+}
+
+/* ---------- cut pieces ---------- */
+function simPieces(G){
+  var ww=G.top+1,hw=G.bot+1,Lc=G.Lc,ks=G.ks,bl=G.bl,bw=G.bw,hasK=!!G.kali;
+  var Wp=Math.max(ww,hw),need=Math.max(Wp,(hasK?ks+6:0)+bl),left=-need/2;
+  var y2=Lc+10,hh=Math.max(hasK?ks:0,bw);
+  var vbx=-need/2-10,vbw=need+20,vby=-8,vbh=Lc+hh+27;
+  var o=svgOpen(vbx+' '+vby+' '+vbw+' '+vbh,false,'Cut pieces with their dimensions');
+  o+='<rect class="scrap" x="'+f2(vbx)+'" y="'+vby+'" width="'+f2(vbw)+'" height="'+f2(vbh)+'" rx="1.5"/><rect fill="url(#weave)" x="'+f2(vbx)+'" y="'+vby+'" width="'+f2(vbw)+'" height="'+f2(vbh)+'" rx="1.5"/>';
+  o+='<path class="piece" d="M'+f2(-ww/2)+' 0H'+f2(ww/2)+'L'+f2(hw/2)+' '+f2(Lc)+'H'+f2(-hw/2)+'Z"/>';
+  var hwid=function(y){return ww/2+(hw/2-ww/2)*(y/Lc)-.5},yt=G.topA,yb=Math.max(yt+1,Lc-G.hem);
+  o+='<path class="stitch" d="M'+f2(-hwid(yt))+' '+f2(yt)+'H'+f2(hwid(yt))+'L'+f2(hwid(yb))+' '+f2(yb)+'H'+f2(-hwid(yb))+'Z"/>';
+  o+='<path class="foldl" d="M0 0V'+f2(Lc)+'" opacity=".5"/>';
+  o+='<text class="t-in" x="0" y="'+f2(Lc/2)+'" text-anchor="middle">LEG × 2</text><text class="t-faint" x="0" y="'+f2(Lc/2+2)+'" text-anchor="middle">CENTER CREASE</text>';
+  o+=dimH(-ww/2,ww/2,-3,'Waist end '+fmt(ww),'dim-in')+dimH(-hw/2,hw/2,Lc+3,'Hem end '+fmt(hw),'dim-in')+dimV(Wp/2+3.5,0,Lc,'Length '+fmt(Lc),'dim-in');
+  var bx=left;
+  if(hasK){
+    o+='<path class="piece" d="M'+f2(left)+' '+f2(y2)+'h'+f2(ks)+'v'+f2(ks)+'h'+f2(-ks)+'Z"/><text class="t-in" x="'+f2(left+ks/2)+'" y="'+f2(y2+ks/2+.4)+'" text-anchor="middle">KALI × 2</text>';
+    o+=dimH(left,left+ks,y2-2.4,fmt(ks),'dim-in')+dimV(left-2.4,y2,y2+ks,fmt(ks),'dim-in');
+    bx=left+ks+6;
+  }
+  o+='<path class="piece" d="M'+f2(bx)+' '+f2(y2)+'h'+f2(bl)+'v'+f2(bw)+'h'+f2(-bl)+'Z"/><text class="t-in" x="'+f2(bx+bl/2)+'" y="'+f2(y2+bw/2+.5)+'" text-anchor="middle">BELT × 2</text>';
+  o+=dimH(bx,bx+bl,y2-2.4,fmt(bl),'dim-in')+dimV(bx+bl+2.4,y2,y2+bw,fmt(bw),'dim-in');
+  return o+'</svg>';
+}
+function simSVG(G,stage,animate){
+  if(stage===5)return simPieces(G);
+  if(G.mode==='a3')return simA3(G,stage,animate);
+  if(G.mode==='z2')return simZ(G,stage,animate);
+  return simLength(G,stage,animate);
+}
+
+/* ---------- fold animations ---------- */
+var foldRaf=0;
+function ease(x){return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2}
+function setFlip(el,axis,sc){if(el)el.setAttribute('transform','translate(0 '+f2(axis*(1-sc))+') scale(1 '+(Math.abs(sc)<.001?.001:f2(sc))+')')}
+function runFold(G){
+  cancelAnimationFrame(foldRaf);
+  var el=document.getElementById('foldhalf');if(!el)return;
+  var Wf=G.Wf,t0=null,dur=1500;
+  function frame(ts){
+    if(t0===null)t0=ts;
+    var p=Math.min(1,(ts-t0)/dur),sc=1-2*ease(p);
+    el.setAttribute('transform','translate('+f2(Wf*(1-sc))+' 0) scale('+(Math.abs(sc)<.001?.001:f2(sc))+' 1)');
+    if(p<1)foldRaf=requestAnimationFrame(frame);
+  }
+  el.setAttribute('transform','translate(0 0) scale(1 1)');
+  foldRaf=requestAnimationFrame(frame);
+}
+function runFoldA3(G){
+  cancelAnimationFrame(foldRaf);
+  var D=G.D,gAa=document.getElementById('gAa'),gAb=document.getElementById('gAb'),gB=document.getElementById('gB');
+  if(!gAa||!gAb||!gB)return;
+  var t0=null,d1=1200,d2=1200;
+  setFlip(gAa,2*D,1);setFlip(gAb,2*D,1);setFlip(gB,3*D,1);
+  function frame(ts){
+    if(t0===null)t0=ts;var e=ts-t0;
+    if(e<d1){var s1=1-2*ease(e/d1);setFlip(gAa,2*D,s1);setFlip(gAb,2*D,s1)}
+    else{setFlip(gAa,2*D,-1);setFlip(gAb,2*D,-1);setFlip(gB,3*D,1-2*ease(Math.min(1,(e-d1)/d2)))}
+    if(e<d1+d2)foldRaf=requestAnimationFrame(frame);
+  }
+  foldRaf=requestAnimationFrame(frame);
+}
+function runFoldZ(G){
+  cancelAnimationFrame(foldRaf);
+  var D=G.D,g0=document.getElementById('gZ0'),g2=document.getElementById('gZ2');
+  if(!g0||!g2)return;
+  var t0=null,d1=1200,d2=1200;
+  setFlip(g0,D,1);setFlip(g2,2*D,1);
+  function frame(ts){
+    if(t0===null)t0=ts;var e=ts-t0;
+    if(e<d1)setFlip(g0,D,1-2*ease(e/d1));
+    else{setFlip(g0,D,-1);setFlip(g2,2*D,1-2*ease(Math.min(1,(e-d1)/d2)))}
+    if(e<d1+d2)foldRaf=requestAnimationFrame(frame);
+  }
+  foldRaf=requestAnimationFrame(frame);
+}
+
+/* ---------- ui ---------- */
+var G=null,playTimer=0;
+function silSVG(t){
+  var a=TYPES[t].sil[0],b=TYPES[t].sil[1];
+  function leg(cx){return 'M'+(cx-a/2)+' 12L'+(cx+a/2)+' 12L'+(cx+b/2)+' 64L'+(cx-b/2)+' 64Z'}
+  return '<svg viewBox="0 0 64 70" aria-hidden="true"><path d="'+leg(21)+'" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="'+leg(43)+'" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="8" y="5" width="48" height="7" rx="1.5" fill="currentColor"/></svg>';
+}
+function buildTypes(){
+  $('#types').innerHTML=Object.keys(TYPES).map(function(k){
+    var t=TYPES[k];
+    return '<button type="button" class="card" role="radio" data-t="'+k+'" aria-checked="'+(k===state.type)+'">'+silSVG(k)+'<b>'+t.name+'</b><span class="h" lang="hi">'+t.hi+'</span><small>'+t.note+'</small></button>';
+  }).join('');
+}
+function buildFields(){
+  var h=FIELDS.map(function(fd){
+    return '<div class="field"><label for="f_'+fd.k+'">'+fd.label+'</label><input id="f_'+fd.k+'" data-k="'+fd.k+'" type="number" inputmode="decimal" step="'+(state.unit==='in'?'0.25':'0.5')+'" min="1"><span class="hint">'+fd.hint+'</span></div>';
+  }).join('');
+  $('#fields').innerHTML=h;
+  fillFields();
+}
+function trim(n,d){return String(+n.toFixed(d))}
+var WCHIPS=[36,40,44,48,54,60],LCHIPS=[2,2.5,3,3.15,3.5,4];
+function buildCloth(){
+  $('#cwu').value=state.wu;$('#clu').value=state.lu;
+  var cw=$('#cw'),cl=$('#cl');
+  if(document.activeElement!==cw)cw.value=state.wu==='in'?trim(state.F,2):trim(state.F*2.54,1);
+  if(document.activeElement!==cl)cl.value=state.lu==='m'?trim(state.C,2):state.lu==='cm'?trim(state.C*100,1):trim(state.C/0.0254,1);
+  $('#wChips').innerHTML=WCHIPS.map(function(w){return '<button type="button" data-w="'+w+'" aria-pressed="'+(Math.abs(state.F-w)<.01)+'">'+w+'″</button>'}).join('');
+  $('#lChips').innerHTML=LCHIPS.map(function(l){return '<button type="button" data-l="'+l+'" aria-pressed="'+(Math.abs(state.C-l)<.001)+'">'+l+' m</button>'}).join('');
+  $('#cwHint').textContent=trim(state.F,2)+'″ = '+trim(state.F*2.54,1)+' cm. Printed on the roll or label.';
+  $('#clHint').textContent=trim(state.C,2)+' m = '+trim(state.C*100,1)+' cm = '+trim(state.C/0.0254,1)+'″. How much cloth you have.';
+}
+function renderPreview(){
+  if(!G)return;
+  var F=state.F,L=G.Ca,sc=Math.min(400/L,92/F),W=L*sc,Hh=F*sc,x0=(460-W)/2,y0=26,used=Math.min(G.T,L)*sc;
+  var o='<svg viewBox="0 0 460 '+f2(y0+Hh+34)+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your cloth to scale with the length this layout uses">';
+  o+='<rect x="'+f2(x0)+'" y="'+y0+'" width="'+f2(W)+'" height="'+f2(Hh)+'" rx="2" style="fill:var(--scrap)"/>';
+  o+='<rect x="'+f2(x0)+'" y="'+y0+'" width="'+f2(used)+'" height="'+f2(Hh)+'" rx="2" style="fill:var(--cloth2)"/>';
+  if(G.T<L-.4)o+='<path d="M'+f2(x0+used)+' '+y0+'V'+f2(y0+Hh)+'" style="stroke:var(--chalk);stroke-width:1.5;stroke-dasharray:4 3"/>';
+  if(G.Ca+.01<G.T)o+='<text x="'+f2(x0+W/2)+'" y="'+f2(y0+Hh/2+4)+'" text-anchor="middle" style="fill:var(--chalk);font:700 12px var(--font-b)">NOT ENOUGH CLOTH</text>';
+  else{
+    o+='<text x="'+f2(x0+used/2)+'" y="'+f2(y0+Hh/2+4)+'" text-anchor="middle" style="fill:var(--chalk);font:600 12px var(--font-b)">USED '+meters(G.T).toFixed(2)+' m</text>';
+    if(G.T<L-.4)o+='<text x="'+f2(x0+used+(W-used)/2)+'" y="'+f2(y0+Hh/2+4)+'" text-anchor="middle" style="fill:var(--chalk);opacity:.85;font:500 12px var(--font-b)">LEFT '+meters(L-G.T).toFixed(2)+' m</text>';
+  }
+  o+='<text x="'+f2(x0+W/2)+'" y="'+(y0-8)+'" text-anchor="middle" style="fill:var(--ink);font:600 13px var(--font-b)">Length '+trim(state.C,2)+' m</text>';
+  o+='<text x="'+f2(x0+W/2)+'" y="'+f2(y0+Hh+20)+'" text-anchor="middle" style="fill:var(--ink);font:600 13px var(--font-b)">Width '+trim(state.F,2)+'″ ('+trim(state.F*2.54,1)+' cm)</text>';
+  $('#clothPrev').innerHTML=o+'</svg>';
+}
+function fillFields(){
+  FIELDS.forEach(function(fd){
+    var el=document.getElementById('f_'+fd.k);if(!el)return;
+    var v=state[fd.k];
+    el.value=state.unit==='in'?(Math.round(v*4)/4):(Math.round(v*2.54*2)/2);
+    el.step=state.unit==='in'?'0.25':'0.5';
+  });
+}
+function cutVal(v){return state.unit==='in'?(Math.round(v*4)/4):(Math.round(v*2.54*2)/2)}
+function buildCutFields(){
+  $('#cutFields').innerHTML=CUTDEF.filter(function(c){return !c.kaliOnly||state.kali}).map(function(c){
+    return '<div class="field"><label for="cf_'+c.k+'">'+c.label+'</label><input id="cf_'+c.k+'" data-c="'+c.k+'" type="number" inputmode="decimal" step="'+(state.unit==='in'?'0.25':'0.5')+'" min="1"></div>';
+  }).join('');
+  syncCutFields();
+}
+function syncCutFields(){
+  if(!G)return;
+  CUTDEF.forEach(function(c){
+    var el=document.getElementById('cf_'+c.k);if(!el)return;
+    el.classList.toggle('edited',state.ov[c.k]!=null);
+    el.step=state.unit==='in'?'0.25':'0.5';
+    if(document.activeElement===el)return;
+    el.value=cutVal(c.get(G));
+  });
+}
+function buildSizes(){
+  $('#sizeSeg').innerHTML=Object.keys(SIZES).map(function(k){return '<button type="button" data-s="'+k+'" aria-pressed="'+(state.size===k)+'">'+k+'</button>'}).join('');
+}
+var FOLDNOTES={
+  length:'Along the length: selvedge to selvedge, one fold, 2 layers. The two legs are cut one under the other.',
+  z2:'Across, 2 folds: the cloth is folded in a Z, giving 3 layers. Each leg is cut against its own fold, nested head to toe. The leg length must fit inside the cloth width.',
+  a3:'Across, 3 folds: folded in half and in half again, giving 4 layers. Both legs are cut together. The leg length must fit inside the cloth width.'
+};
+function buildFold(){
+  document.querySelectorAll('#foldSeg button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.f===state.fold))});
+  document.querySelectorAll('#kaliSeg button').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.k==='on')===state.kali))});
+  $('#foldNote').textContent=FOLDNOTES[state.fold];
+}
+function buildStages(){
+  $('#stages').innerHTML=STAGES.map(function(n,i){return '<button type="button" data-i="'+i+'"'+(i===state.stage?' aria-current="step"':'')+'><i>'+(i+1)+'</i>'+n+'</button>'}).join('');
+}
+function pieceCount(g){return g.kali?6:4}
+function renderResults(){
+  var g=G,s=g.s,needM=meters(g.T),diff=s.C-needM,fit=diff>=-.005;
+  var by=Object.keys(MODES).map(function(m){
+    var t=g.alts[m],cur=m===g.want;
+    return (cur?'<b>':'')+MODES[m]+': '+(t==null?'does not fit':meters(t).toFixed(2)+' m')+(cur?'</b>':'');
+  }).join('<br>');
+  $('#tiles').innerHTML=
+    '<div class="tile"><div class="k">Cloth needed</div><div class="v">'+needM.toFixed(2)+' m</div><div class="s">'+MODES[g.want]+', '+fmt(s.F)+' wide cloth.<br><b style="color:'+(fit?'var(--ok)':'var(--warn)')+'">'+(fit?'Leftover '+Math.max(0,diff).toFixed(2)+' m':'Short by '+(-diff).toFixed(2)+' m')+'</b> from your '+s.C.toFixed(2)+' m.</div></div>'+
+    '<div class="tile"><div class="k">Cloth by fold</div><div class="s" style="margin-top:4px">'+by+'</div></div>'+
+    '<div class="tile"><div class="k">Pieces to cut</div><div class="v">'+pieceCount(g)+'</div><div class="s">2 legs, '+(g.kali?'2 kali, ':'')+'2 belt strips'+(g.mode==='length'?'':' (extra small pieces are spare)')+'</div></div>'+
+    '<div class="tile"><div class="k">Check</div><div class="v" style="color:'+(g.warns.length?'var(--warn)':'var(--ok)')+'">'+(g.warns.length?g.warns.length+(g.warns.length>1?' notes':' note'):'All good')+'</div><div class="s">'+(g.warns.length?'See notes below':'Everything fits the cloth')+'</div></div>';
+  $('#tbl tbody').innerHTML=
+    '<tr><td><b>Leg</b><small>'+TYPES[s.type].name+(g.extra?', includes '+fmt(g.extra)+' extra length for the churi':'')+'</small></td><td>Length '+fmt(g.Lc)+'<br>Waist end '+fmt(g.top+1)+'<br>Hem end '+fmt(g.bot+1)+'<small>Opened width, with seam, waist and hem allowance</small></td><td>2</td></tr>'+
+    (g.kali?'<tr><td><b>Kali</b><small>Square gusset for the crotch</small></td><td>'+fmt(g.ks)+' × '+fmt(g.ks)+'</td><td>2</td></tr>':'')+
+    '<tr><td><b>Belt</b><small>Join the two strips at the back, finished 2″ wide</small></td><td>'+fmt(g.bl)+' × '+fmt(g.bw)+'</td><td>2</td></tr>';
+  $('#warns').innerHTML=g.warns.map(function(w){return '<li>'+w+'</li>'}).join('');
+}
+function renderOrder(){
+  var g=G,items,small=function(where){return (g.kali?'Kali: draw a '+fmt(g.ks)+' square '+where+'. ':'')+'Belt: draw a '+fmt(g.bl)+' by '+fmt(g.bw)+' strip '+(g.kali?'next to it':where)+'.'};
+  if(g.mode==='a3'){
+    items=[
+      'Mark '+g.D+'-sized sections is not needed: simply fold the cloth across its width in half, then in half again. You get four layers, each '+fmt(g.D)+' deep, with a folded edge along the top. Cut off and set aside the leftover.',
+      'Along that folded edge, measure '+fmt(g.Lc)+' from the left corner. Mark '+fmt(g.w)+' down from the fold at the left end and '+fmt(g.n)+' down at the right end, then join the two points with a straight line. The '+(g.wideTop?'left':'right')+' end is the waist.',
+      small('under the narrow end of the leg'),
+      'Check every measurement once more, then cut along the outer lines through all four layers. Do not cut the fold.',
+      'Open the folds. Both legs open out together. Keep 2 '+(g.kali?'kali and ':'')+'2 belt strips and set the extra ones aside as spare.'
+    ];
+    items[0]='Fold the cloth across its width in half, then in half again. You get four layers, each '+fmt(g.D)+' deep, with a folded edge along the top. Cut off and set aside the leftover.';
+  }else if(g.mode==='z2'){
+    items=[
+      'Measure three equal sections of '+fmt(g.D)+' from one end of the cloth and cut off the leftover. Fold the first section over the middle one (fold 1), then fold the last section back over it (fold 2). You get three layers in a Z, with fold 1 along the top edge and fold 2 along the bottom edge.',
+      'Leg 1 sits against fold 1: from the left corner measure '+fmt(g.Lc)+' along the fold. Mark '+fmt(g.w)+' down from the fold at the left end and '+fmt(g.n)+' at the right end, then join the two points.',
+      'Leg 2 sits against fold 2, the other way round: from the bottom fold mark '+fmt(g.n)+' up at the left end and '+fmt(g.w)+' at the right end, then join them. The two legs nest into each other.',
+      small('in the free space beside the legs'),
+      'Check every measurement once more, then cut along the outer lines through all three layers. Do not cut either fold.',
+      'Open both folds. Each leg opens out from its own fold. Keep 2 '+(g.kali?'kali and ':'')+'2 belt strips and set the extra one of each aside as spare.'
+    ];
+  }else{
+    var l1=g.legs[0],l2=g.legs[1],a1=l1.xe(l1.y0),b1=l1.xe(l1.y1),a2=l2.xe(l2.y0),b2=l2.xe(l2.y1);
+    items=[
+      'Fold the cloth selvedge to selvedge, with the fold on your left.',
+      'Leg 1: measure '+fmt(g.Lc)+' down the fold. Mark '+fmt(a1)+' from the fold at the top and '+fmt(b1)+' at the bottom, then join the two points with a straight line.',
+      'Leg 2: start right under Leg 1 and turn it the other way round. Measure '+fmt(g.Lc)+' down the fold, mark '+fmt(a2)+' from the fold at the top and '+fmt(b2)+' at the bottom, and join them.',
+      small(g.below?'below Leg 2':'in the spare space beside the narrow ends of the legs'),
+      'Check every measurement once more, then cut along the outer lines. Do not cut the fold.',
+      'Open the fold. You get 2 full legs'+(g.kali?', 2 kali':'')+' and 2 belt strips.'
+    ];
+  }
+  $('#order').innerHTML=items.map(function(t){return '<li>'+t+'</li>'}).join('');
+}
+function caption(){
+  var g=G,pcs='2 legs, '+(g.kali?'2 kali and ':'')+'2 belt strips',m=g.mode;
+  var c=[
+    'Spread the cloth flat. You need '+meters(g.T).toFixed(2)+' m of '+fmt(g.F)+' wide cloth'+(g.Ca>=g.T?' and you have '+g.s.C.toFixed(2)+' m, so '+meters(g.Ca-g.T).toFixed(2)+' m is left over.':'. You have only '+g.s.C.toFixed(2)+' m.'),
+    m==='length'?'Bring the two selvedges (the woven edges) together and fold the cloth in half. The fold sits on your left.':
+    m==='z2'?'Fold the first section over the middle one, then fold the last section back over it. Three layers in a Z, with a fold on the top edge and another on the bottom edge.':
+    'Fold the cloth across the width in half, then in half again. Four layers means both legs are cut in one go.',
+    'Chalk the outlines on the folded cloth. Anything that touches a fold opens into one full piece.',
+    m==='length'?'Cut along the red lines and leave the fold edge uncut. Both layers cut together, so every cut gives two matching sides.':'Cut along the red lines through every layer and leave the folds uncut.',
+    m==='length'?'Open the fold. You now have '+pcs+', ready to stitch.':m==='z2'?'Open both folds. Each leg opens from its own fold. The third copy of each small piece is spare.':'Open all the folds. Both legs open out. The extra small pieces from the other layers are spare.',
+    'This is what you hold after cutting. The red dashed line is where you stitch: '+fmt(g.topA)+' inside the waist edge, '+fmt(g.hem)+' inside the hem edge and ½″ inside each side. Leg sizes are opened widths. The crease down the middle is where the cloth was folded.'
+  ];
+  $('#cap').textContent=c[state.stage];
+}
+function renderSim(animate){
+  animate=animate&&!RM;
+  cancelAnimationFrame(foldRaf);
+  $('#canvas').innerHTML=simSVG(G,state.stage,animate);
+  buildStages();caption();
+  if(state.stage===1&&animate){if(G.mode==='a3')runFoldA3(G);else if(G.mode==='z2')runFoldZ(G);else runFold(G)}
+  $('#prev').disabled=state.stage===0;
+  $('#next').disabled=state.stage===5;
+}
+function recompute(){G=geometry(state);renderResults();renderOrder();syncCutFields();renderPreview()}
+function renderAll(animate){recompute();renderSim(animate)}
+function stopPlay(){clearTimeout(playTimer);playTimer=0;$('#play').textContent='Play all'}
+function setStage(i,animate){state.stage=Math.max(0,Math.min(5,i));renderSim(animate!==false)}
+function resetOv(){state.ov={}}
+
+/* ---------- events ---------- */
+$('#types').addEventListener('click',function(e){
+  var b=e.target.closest('.card');if(!b)return;
+  state.type=b.dataset.t;resetOv();
+  document.querySelectorAll('.card').forEach(function(c){c.setAttribute('aria-checked',String(c===b))});
+  persist();stopPlay();renderAll(true);
+});
+$('#unitSeg').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  state.unit=b.dataset.u;
+  document.querySelectorAll('#unitSeg button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+  fillFields();persist();renderAll(false);
+});
+$('#foldSeg').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  state.fold=b.dataset.f;buildFold();persist();stopPlay();renderAll(true);
+});
+$('#kaliSeg').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  state.kali=b.dataset.k==='on';delete state.ov.K;buildFold();buildCutFields();persist();stopPlay();renderAll(false);
+});
+$('#sizeSeg').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var z=SIZES[b.dataset.s];Object.keys(z).forEach(function(k){state[k]=z[k]});state.size=b.dataset.s;resetOv();
+  buildSizes();fillFields();persist();renderAll(false);
+});
+function onField(e){
+  var el=e.target;
+  if(el.dataset&&el.dataset.k){
+    var v=parseFloat(el.value);
+    if(!isFinite(v)||v<=0){el.setAttribute('aria-invalid','true');return}
+    el.removeAttribute('aria-invalid');
+    state[el.dataset.k]=state.unit==='in'?v:v/2.54;
+    state.size='';resetOv();buildSizes();
+  }else return;
+  persist();renderAll(false);
+}
+$('#fields').addEventListener('input',onField);
+$('#fields').addEventListener('change',onField);
+$('#cutFields').addEventListener('input',function(e){
+  var el=e.target,k=el.dataset&&el.dataset.c;if(!k)return;
+  var v=parseFloat(el.value);
+  if(!isFinite(v)||v<=0){delete state.ov[k];el.setAttribute('aria-invalid','true')}
+  else{el.removeAttribute('aria-invalid');state.ov[k]=state.unit==='in'?v:v/2.54}
+  renderAll(false);
+});
+$('#resetCuts').addEventListener('click',function(){resetOv();renderAll(false)});
+$('#cw').addEventListener('input',function(){
+  var v=parseFloat(this.value),inch=state.wu==='in'?v:v/2.54;
+  if(!isFinite(v)||inch<20||inch>120){this.setAttribute('aria-invalid','true');return}
+  this.removeAttribute('aria-invalid');state.F=inch;resetOv();persist();buildCloth();renderAll(false);
+});
+$('#cl').addEventListener('input',function(){
+  var v=parseFloat(this.value),m=state.lu==='m'?v:state.lu==='cm'?v/100:v*0.0254;
+  if(!isFinite(v)||m<.5||m>20){this.setAttribute('aria-invalid','true');return}
+  this.removeAttribute('aria-invalid');state.C=m;persist();buildCloth();renderAll(false);
+});
+$('#cwu').addEventListener('change',function(){state.wu=this.value;persist();$('#cw').removeAttribute('aria-invalid');$('#cw').blur();buildCloth()});
+$('#clu').addEventListener('change',function(){state.lu=this.value;persist();$('#cl').removeAttribute('aria-invalid');$('#cl').blur();buildCloth()});
+$('#wChips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;state.F=+b.dataset.w;resetOv();persist();buildCloth();renderAll(false)});
+$('#lChips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;state.C=+b.dataset.l;persist();buildCloth();renderAll(false)});
+$('#stages').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;stopPlay();setStage(+b.dataset.i,true)});
+$('#prev').addEventListener('click',function(){stopPlay();setStage(state.stage-1,true)});
+$('#next').addEventListener('click',function(){stopPlay();setStage(state.stage+1,true)});
+$('#replay').addEventListener('click',function(){stopPlay();renderSim(true)});
+$('#play').addEventListener('click',function(){
+  if(playTimer){stopPlay();return}
+  $('#play').textContent='Pause';
+  setStage(0,true);
+  var wait=[3200,3800,7000,5500,3500];
+  (function tick(){
+    playTimer=setTimeout(function(){
+      if(state.stage>=5){stopPlay();return}
+      setStage(state.stage+1,true);
+      if(state.stage>=5){playTimer=setTimeout(stopPlay,10);return}
+      tick();
+    },wait[state.stage]||3000);
+  })();
+});
+$('#copyBtn').addEventListener('click',function(){
+  var g=G,s=g.s;
+  var txt=['Salwar cutting list: '+TYPES[s.type].name+', cloth '+fmt(s.F)+' wide, fold: '+MODES[g.want],
+    'Cloth needed: '+meters(g.T).toFixed(2)+' m (you have '+s.C.toFixed(2)+' m)',
+    'Leg x2: length '+fmt(g.Lc)+', waist end '+fmt(g.top+1)+', hem end '+fmt(g.bot+1)]
+    .concat(g.kali?['Kali x2: '+fmt(g.ks)+' x '+fmt(g.ks)]:[])
+    .concat(['Belt x2: '+fmt(g.bl)+' x '+fmt(g.bw),
+      'Allowances included: '+g.topA+'" waist, '+g.hem+'" hem, 1/2" seams']).join('\n');
+  var done=function(){$('#copyMsg').textContent='Copied.';$('#copybox').hidden=true};
+  var fail=function(){var ta=$('#copybox');ta.hidden=false;ta.value=txt;ta.focus();ta.select();$('#copyMsg').textContent='Copy was blocked. Select the text below.'};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,fail)}else fail();
+  }catch(e){fail()}
+});
+
+/* ---------- start ---------- */
+document.querySelectorAll('#unitSeg button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.u===state.unit))});
+buildTypes();buildSizes();buildFold();buildFields();buildCloth();buildCutFields();
+renderAll(false);
+})();
+</script>
+
+</body></html>
